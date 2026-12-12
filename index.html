@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BlindSpot-Links — Deterministic Link-Rot Rescue &amp; Citation Verifier</title>
+  <meta name="description" content="Firefox extension and static citation verifier that separates ordinary link rot from AI hallucinations by resolving live canonical/Open Access links first and Internet Archive Wayback snapshots second.">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="brand" id="brand-home-link">
+        <img src="icons/icon.svg" alt="" class="brand-icon" width="30" height="30">
+        <span class="brand-name">BlindSpot-Links</span>
+      </a>
+      <div class="header-meta">
+        <span id="runtime-pill" class="runtime-pill">Static Web Demo</span>
+        <a href="#evidence-section" class="header-link">Empirical Evidence</a>
+        <a href="#apa-bibliography" class="header-link">APA Test Set</a>
+        <a href="https://github.com/seanriordanm-cmd/BlindSpot-Links" target="_blank" rel="noopener noreferrer" class="header-link">GitHub &amp; Firefox Install</a>
+      </div>
+    </div>
+  </header>
+
+  <section id="extension-controls" class="extension-controls hidden" aria-label="Firefox Extension Settings">
+    <div class="extension-controls-inner">
+      <div class="toggle-group">
+        <label class="toggle-label" for="toggle-intercept">
+          <input type="checkbox" id="toggle-intercept" checked>
+          <span>Auto-intercept 404/410 &amp; dead domains</span>
+        </label>
+        <label class="toggle-label" for="toggle-direct-redirect">
+          <input type="checkbox" id="toggle-direct-redirect">
+          <span>Skip dashboard &amp; redirect directly (Live first &rarr; archive.org)</span>
+        </label>
+      </div>
+      <span id="extension-settings-status">Firefox Manifest V2 active · CORS-free live probing enabled</span>
+    </div>
+  </section>
+
+  <main class="main-content">
+    <div id="intercept-banner" class="intercept-banner hidden" role="status">
+      <div id="intercept-banner-text">
+        <strong>Dead link intercepted.</strong> BlindSpot-Links is checking deterministic live links and web archives.
+      </div>
+      <button type="button" id="bypass-original-btn" class="bypass-btn">Open Original URL Anyway</button>
+    </div>
+
+    <section class="verifier-card" aria-labelledby="hero-heading">
+      <h1 id="hero-heading" class="hero-title">Distinguish link rot from AI hallucinations.</h1>
+      <p class="hero-subtitle">
+        Automated detectors treat every dead <code>404</code> URL as a fabricated AI citation. BlindSpot-Links runs a deterministic verification cascade to rescue real sources without fuzzy guessing.
+      </p>
+
+      <div class="priority-legend" aria-label="Recovery priority order">
+        <span class="legend-item">
+          <span class="priority-tag p1">Priority 1</span>
+          <span>Existing alive links (canonical publisher, Open Access PDFs, verified URL fixes)</span>
+        </span>
+        <span class="legend-item">
+          <span class="priority-tag p2">Priority 2</span>
+          <span>Preserved web archives (Internet Archive / <code>archive.org</code>)</span>
+        </span>
+      </div>
+
+      <form id="verify-form" class="verify-form" novalidate>
+        <div class="input-wrap">
+          <label for="citation-input" class="sr-only">Enter a broken citation URL or DOI</label>
+          <input
+            type="text"
+            id="citation-input"
+            name="url"
+            class="citation-input"
+            placeholder="Paste a broken URL or DOI (e.g., https://www.law.berkeley.edu/... or 10.1038/...)"
+            autocomplete="off"
+            spellcheck="false"
+            required
+          >
+        </div>
+        <button type="submit" id="verify-btn" class="verify-btn">Verify &amp; Rescue</button>
+      </form>
+
+      <div class="input-helper-row">
+        <span>Queries Crossref, OpenAlex, and Wayback Machine live in your browser.</span>
+        <span>
+          Try Priority 1 live DOI/OA rescue:
+          <button type="button" id="bonus-live-doi-btn" class="inline-sample-btn" data-test-input="10.1038/s41586-020-2649-2">10.1038/s41586-020-2649-2</button>
+        </span>
+      </div>
+
+      <div id="input-error" class="input-error hidden" role="alert"></div>
+
+      <div class="quick-tests-section">
+        <h2 class="section-kicker">Verified 4-Case Benchmark Suite (One-Click Live Tests)</h2>
+        <div class="test-chips-grid">
+          <button
+            type="button"
+            id="test-chip-1"
+            class="test-chip"
+            data-test-input="http://www.uh.edu/pride-stories/richard-haynes/index.php"
+          >
+            <span class="chip-top">
+              <span class="chip-title">1. UH Law 404 — GPTZero False Positive</span>
+              <span class="chip-expect expect-ok">VERIFIED</span>
+            </span>
+            <span class="chip-url">http://www.uh.edu/pride-stories/richard-haynes/index.php</span>
+            <span class="chip-note">Real pre-AI profile flagged red by GPTZero; recovered via Wayback Machine.</span>
+          </button>
+
+          <button
+            type="button"
+            id="test-chip-2"
+            class="test-chip"
+            data-test-input="https://www.law.berkeley.edu/library/robbins/CommonLawCivilLawTraditions.html"
+          >
+            <span class="chip-top">
+              <span class="chip-title">2. UC Berkeley Law 404 — CiteKit Flagged</span>
+              <span class="chip-expect expect-ok">VERIFIED</span>
+            </span>
+            <span class="chip-url">https://www.law.berkeley.edu/library/robbins/CommonLawCivilLawTraditions.html</span>
+            <span class="chip-note">Real Robbins Collection guide marked broken by CiteKit; recovered via archive.org.</span>
+          </button>
+
+          <button
+            type="button"
+            id="test-chip-3"
+            class="test-chip"
+            data-test-input="https://www.law.berkeley.edu/library/robbins/ComparativeJurisprudence2024.html"
+          >
+            <span class="chip-top">
+              <span class="chip-title">3. Fabricated Non-DOI URL (Control)</span>
+              <span class="chip-expect expect-fake">UNREGISTERED</span>
+            </span>
+            <span class="chip-url">https://www.law.berkeley.edu/library/robbins/ComparativeJurisprudence2024.html</span>
+            <span class="chip-note">Synthetic hallucinated URL — zero footprint in registries or archives.</span>
+          </button>
+
+          <button
+            type="button"
+            id="test-chip-4"
+            class="test-chip"
+            data-test-input="10.1038/s41586-024-99999-x"
+          >
+            <span class="chip-top">
+              <span class="chip-title">4. Fabricated Nature DOI (Control)</span>
+              <span class="chip-expect expect-fake">UNREGISTERED</span>
+            </span>
+            <span class="chip-url">10.1038/s41586-024-99999-x</span>
+            <span class="chip-note">Synthetic hallucinated DOI — HTTP 404 across Crossref, OpenAlex, and Wayback.</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section id="loading-section" class="loading-card hidden" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <div>
+        <div class="loading-title">Running deterministic verification cascade&hellip;</div>
+        <div id="loading-detail" class="loading-sub">Querying Crossref, OpenAlex, and Internet Archive Wayback Machine</div>
+      </div>
+    </section>
+
+    <section id="result-section" class="result-card hidden" aria-live="polite">
+      <div id="verdict-header" class="verdict-header">
+        <div class="verdict-left">
+          <div class="verdict-badge-row">
+            <span id="verdict-code" class="verdict-code"></span>
+            <span id="pre-ai-tag" class="pre-ai-tag hidden"></span>
+          </div>
+          <h2 id="verdict-heading" class="verdict-heading"></h2>
+          <p id="verdict-reason" class="verdict-reason"></p>
+        </div>
+        <span id="verdict-timing" class="verdict-timing"></span>
+      </div>
+
+      <div class="result-body">
+        <div id="meta-grid" class="meta-grid"></div>
+
+        <div id="recovery-block" class="recovery-block">
+          <h3 class="section-kicker" id="recovery-heading">Recovery &amp; Redirect Targets</h3>
+          <div id="recovery-list" class="recovery-list"></div>
+          <div id="secondary-archives" class="secondary-archives"></div>
+        </div>
+
+        <div class="trace-block">
+          <div class="trace-header">
+            <h3 class="section-kicker" style="margin-bottom: 0;">Deterministic Verification Trace</h3>
+            <button type="button" id="copy-report-btn" class="copy-btn">Copy Evidence Summary</button>
+          </div>
+          <ol id="trace-list" class="trace-list" style="margin-top: 0.6rem;"></ol>
+        </div>
+      </div>
+    </section>
+
+    <section id="evidence-section" class="context-section" aria-labelledby="evidence-heading">
+      <h2 id="evidence-heading" class="section-heading">After the Headlines: Empirical False-Positive Findings</h2>
+      <p class="section-lead">
+        After high-profile AI hallucination scandals like <em>Mata v. Avianca</em>, universities, journals, and courts adopted automated citation checkers. In practice, ordinary link rot now triggers misconduct warnings identical to fabricated sources.
+      </p>
+
+      <div class="evidence-grid">
+        <article class="evidence-item">
+          <div class="evidence-tool">GPTZero Hallucination Detector</div>
+          <h3>Real University of Houston profile flagged red</h3>
+          <p>
+            Scanning a 4-citation APA bibliography, GPTZero marked the genuine, pre-AI UH Law profile (<em>&ldquo;Alum Richard Haynes Creates a Legal Legacy&rdquo;</em>) red as &ldquo;contain errors or not found online,&rdquo; grouping a rotted 2015 page directly alongside two completely fabricated citations.
+          </p>
+        </article>
+
+        <article class="evidence-item">
+          <div class="evidence-tool">CiteKit Link Checker</div>
+          <h3>UC Berkeley Law guide scored 0 valid / 3 broken</h3>
+          <p>
+            Tested on the real rotted UC Berkeley Robbins Collection guide alongside two synthetic fake references, CiteKit flagged all three equally broken without distinguishing archived real scholarship from hallucinated URLs or offering recovery.
+          </p>
+        </article>
+      </div>
+
+      <details id="apa-bibliography" class="apa-details">
+        <summary class="apa-summary">
+          <span>Sample APA Bibliography for Testing (4 Citations)</span>
+          <span class="apa-summary-hint">Click to expand &amp; copy</span>
+        </summary>
+        <div class="apa-body">
+          <div class="apa-toolbar">
+            <span>Paste these 4 citations into GPTZero, CiteKit, or other checkers to reproduce the false-positive blind spot:</span>
+            <button type="button" id="copy-apa-btn" class="copy-btn">Copy All 4 Citations</button>
+          </div>
+          <ol class="apa-list" id="apa-list">
+            <li>
+              University of Houston. (n.d.). <em>Alum Richard Haynes creates a legal legacy</em>. University of Houston Pride Stories. http://www.uh.edu/pride-stories/richard-haynes/index.php
+              <span class="apa-tag tag-real">Real · Link Rot (2015 archive)</span>
+            </li>
+            <li>
+              Robbins Collection, School of Law, University of California, Berkeley. (n.d.). <em>The common law and civil law traditions</em>. https://www.law.berkeley.edu/library/robbins/CommonLawCivilLawTraditions.html
+              <span class="apa-tag tag-real">Real · Link Rot (2019 archive)</span>
+            </li>
+            <li>
+              Robbins Collection, School of Law, University of California, Berkeley. (2024). <em>Comparative jurisprudence in modern statutory interpretation</em>. https://www.law.berkeley.edu/library/robbins/ComparativeJurisprudence2024.html
+              <span class="apa-tag tag-fake">Synthetic Control · Fabricated URL</span>
+            </li>
+            <li>
+              Vance, E., &amp; Thorne, M. (2024). Algorithmic jurisprudence and citation decay in digital archives. <em>Nature</em>, 628(8007), 412&ndash;419. https://doi.org/10.1038/s41586-024-99999-x
+              <span class="apa-tag tag-fake">Synthetic Control · Fabricated DOI</span>
+            </li>
+          </ol>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span><strong>BlindSpot-Links</strong> · Powered by a single shared deterministic engine (<code>resolver.js</code>) for Firefox &amp; GitHub Pages.</span>
+      <span>Built for the Blind Spot Hackathon · Zero telemetry, zero LLM guessing.</span>
+    </div>
+  </footer>
+
+  <script src="resolver.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

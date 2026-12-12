@@ -1,0 +1,47 @@
+{
+  "manifest_version": 2,
+  "name": "BlindSpot-Links",
+  "version": "1.0.0",
+  "description": "Intercepts dead academic links (404/410 & dead domains), prioritizes live canonical/OA links first and archive.org snapshots second, and distinguishes link rot from AI citation hallucinations.",
+  "homepage_url": "https://seanriordanm-cmd.github.io/BlindSpot-Links/",
+  "icons": {
+    "48": "icons/icon-48.png",
+    "96": "icons/icon-96.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": [
+    "webRequest",
+    "webRequestBlocking",
+    "contextMenus",
+    "tabs",
+    "storage",
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "resolver.js",
+      "background.js"
+    ],
+    "persistent": true
+  },
+  "browser_action": {
+    "default_icon": {
+      "48": "icons/icon-48.png",
+      "96": "icons/icon-96.png"
+    },
+    "default_title": "BlindSpot-Links — Verify & Rescue Citations"
+  },
+  "web_accessible_resources": [
+    "index.html",
+    "styles.css",
+    "app.js",
+    "resolver.js",
+    "icons/*"
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "blindspot-links@seanriordanm-cmd.github.io",
+      "strict_min_version": "91.0"
+    }
+  }
+}
