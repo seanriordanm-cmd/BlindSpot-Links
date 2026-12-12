@@ -29,7 +29,7 @@
 
   const DOI_REGEX = /(10\.\d{4,9}\/[-._;()/:A-Z0-9]+)/i;
   const ARXIV_REGEX = /(?:arxiv\.org\/(?:abs|pdf|html)\/|arxiv:\s*)(\d{4}\.\d{4,5}(?:v\d+)?|[a-z-]+(?:\.[A-Z]{2})?\/\d{7}(?:v\d+)?)/i;
-  const PMC_REGEX = /(?:pmc\/articles\/|pmcid[:\s]*)(PMC\d+)/i;
+  const PMC_REGEX = /(?:(?:pmc\.)?ncbi\.nlm\.nih\.gov\/(?:pmc\/)?articles\/|pmc\/articles\/|pmcid[:\s]*)(PMC\d+)/i;
   const PMID_REGEX = /(?:pubmed\.ncbi\.nlm\.nih\.gov\/|ncbi\.nlm\.nih\.gov\/pubmed\/|pmid[:\s]*)(\d{5,9})/i;
 
   const TRACKING_PARAMS = new Set([
@@ -307,6 +307,11 @@
       }
     }
 
+    // DOI resolver hosts are resolved deterministically via Crossref/OpenAlex, not www-toggled
+    if (parsed.domain === 'doi.org' || parsed.domain === 'dx.doi.org') {
+      return [];
+    }
+
     // 1. Cleaned tracking params / punctuation
     if (parsed.trackingCleanedUrl !== parsed.targetUrl) {
       add(parsed.trackingCleanedUrl, 'Cleaned Canonical URL', 'Removed tracking parameters or trailing citation punctuation');
@@ -365,6 +370,17 @@
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), LIVE_PROBE_TIMEOUT_MS) : null;
 
+    function isEphemeralAuthUrl(urlStr) {
+      try {
+        const u = new URL(urlStr);
+        if (/^(?:idp|sso|auth|login)\./i.test(u.hostname)) return true;
+        if (/(?:^|\/)(?:transit|shibboleth|wayf|oauth|saml)(?:\/|$)/i.test(u.pathname)) return true;
+        return false;
+      } catch (_) {
+        return false;
+      }
+    }
+
     function isSoft404OrBadRedirect(finalUrl) {
       if (!finalUrl) return false;
       try {
@@ -400,7 +416,8 @@
           signal: controller ? controller.signal : undefined
         });
       }
-      const finalUrl = res.url || candidateUrl;
+      const rawFinal = res.url || candidateUrl;
+      const finalUrl = isEphemeralAuthUrl(rawFinal) ? candidateUrl : rawFinal;
       if (res.ok && !isSoft404OrBadRedirect(finalUrl)) {
         return { alive: true, status: res.status, finalUrl };
       }
@@ -768,7 +785,9 @@
     const priority1Links = [];
     const priority2Links = [];
     const seenUrls = new Set();
-    const brokenNorm = parsed.isBareDoi ? null : normalizeForComparison(parsed.targetUrl);
+    const brokenNorm = parsed.isBareDoi
+      ? null
+      : normalizeForComparison(parsed.urlWasCleaned && /^https?:\/\//i.test(parsed.raw) ? parsed.raw : parsed.targetUrl);
 
     function addRecoveryLink(list, linkObj) {
       if (!linkObj || !linkObj.url || !/^https?:\/\//i.test(linkObj.url)) return;
