@@ -10,7 +10,7 @@
 
 ## 1. The Problem: "After the Headlines"
 
-In 2023–2024, high-profile AI citation hallucination scandals (such as *Mata v. Avianca*) dominated legal and academic headlines. In response, universities, journals, and courts rapidly adopted automated AI citation-checking tools (e.g., GPTZero's Hallucination Detector, Citely, CiteKit).
+In 2023–2024, high-profile AI citation hallucination scandals (such as *Mata v. Avianca*) dominated legal and academic headlines. In response, universities, journals, and courts rapidly adopted automated AI citation-checking tools (e.g., GPTZero's Hallucination Detector).
 
 Once the headlines faded, an overlooked collateral-damage blind spot emerged: **automated checkers routinely treat any dead URL (`HTTP 404` / `410` or expired host) as evidence of a fabricated AI citation**, creating false-positive misconduct flags against real scholarship affected by ordinary web link rot.
 
@@ -21,7 +21,7 @@ We tested leading citation checkers against real, pre-AI university web pages th
 1. **GPTZero Hallucination Detector — Real UH Law Profile Flagged Red:**
    When scanning a 4-citation APA bibliography, **GPTZero's Hallucination Detector** marked the genuine, pre-AI University of Houston URL (`http://www.uh.edu/pride-stories/richard-haynes/index.php` — *"Alum Richard Haynes Creates a Legal Legacy"*, archived May 8, 2015) red as *"contain errors or not found online,"* grouping a real university profile directly alongside two completely fabricated references.
 2. **CiteKit Link Checker — UC Berkeley Law Guide Scored Identically to Fake Citations:**
-   When tested on the real rotted UC Berkeley Law Robbins Collection URL (`https://www.law.berkeley.edu/library/robbins/CommonLawCivilLawTraditions.html`, archived January 5, 2019) alongside two synthetic fabricated references, **CiteKit** marked all three equally broken (`0 valid / 3 broken`) without recovering the archived source or distinguishing link rot from AI fabrication.
+   When tested on the real rotted UC Berkeley Law Robbins Collection URL (`https://www.law.berkeley.edu/library/robbins/CommonLawCivilLawTraditions.html`, archived January 5, 2019) alongside two synthetic fabricated references, **CiteKit** (a highly similar purpose-built tool for academics) marked all three equally broken (`0 valid / 3 broken`) without recovering the archived source or distinguishing link rot from AI fabrication.
 
 ---
 
