@@ -5,12 +5,12 @@
  *  1. Intercept 404 / 410 HTTP responses (webRequest.onCompleted) on main_frame navigations.
  *  2. Intercept DNS / dead-domain network failures (webRequest.onErrorOccurred) on main_frame.
  *  3. Redirect broken navigations safely without redirect loops:
- *     - Standard mode (default): Redirects to bundled index.html?url=<encoded_url>&source=intercept
- *       so the user sees the full deterministic verdict, Priority 1 live link, and Priority 2 archive.org link.
- *     - Direct Auto-Redirect mode (optional setting in dashboard): Resolves immediately via shared
+ *     - Automatic Direct Redirect (default): Resolves immediately via shared
  *       CiteResolver.resolve(url, { canProbeLive: true }) — prioritizing Priority 1 existing alive
  *       links first and Priority 2 archive.org snapshots second — and redirects straight to the
- *       recovered source (or opens index.html with the red warning if UNREGISTERED_FABRICATED).
+ *       recovered source (opening index.html with the red warning if UNREGISTERED_FABRICATED).
+ *     - Dashboard-first mode (optional toggle in toolbar dashboard): Redirects to bundled
+ *       index.html?url=<encoded_url>&source=intercept so the user inspects links before opening.
  *  4. Provide right-click context menu ("Verify / Rescue Citation Link with BlindSpot-Links")
  *     for hyperlinks and selected citation text / DOIs.
  *  5. Provide toolbar icon (browser_action) to open the verifier dashboard.
@@ -52,7 +52,7 @@
 
   const DEFAULT_SETTINGS = {
     interceptEnabled: true,
-    autoRedirectDirect: false
+    autoRedirectDirect: true
   };
 
   let settings = { ...DEFAULT_SETTINGS };

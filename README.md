@@ -72,6 +72,15 @@ All four benchmark cases are baked into one-click test chips on the dashboard (`
 
 *(Bonus: Test Priority 1 live Open Access PDF + canonical publisher resolution with any real DOI such as `10.1038/s41586-020-2649-2`.)*
 
+### Sample APA Bibliography for Testing
+
+Copy-paste these 4 citations into GPTZero, CiteKit, or other citation checkers to reproduce the false-positive link-rot blind spot:
+
+1. University of Houston. (n.d.). *Alum Richard Haynes creates a legal legacy*. University of Houston Pride Stories. http://www.uh.edu/pride-stories/richard-haynes/index.php *(Real · Link Rot — 2015 archive)*
+2. Robbins Collection, School of Law, University of California, Berkeley. (n.d.). *The common law and civil law traditions*. https://www.law.berkeley.edu/library/robbins/CommonLawCivilLawTraditions.html *(Real · Link Rot — 2019 archive)*
+3. Robbins Collection, School of Law, University of California, Berkeley. (2024). *Comparative jurisprudence in modern statutory interpretation*. https://www.law.berkeley.edu/library/robbins/ComparativeJurisprudence2024.html *(Synthetic Control · Fabricated URL)*
+4. Vance, E., & Thorne, M. (2024). Algorithmic jurisprudence and citation decay in digital archives. *Nature*, 628(8007), 412–419. https://doi.org/10.1038/s41586-024-99999-x *(Synthetic Control · Fabricated DOI)*
+
 ---
 
 ## 4. Installing the Firefox Extension
@@ -90,10 +99,10 @@ No build step or npm install is required.
 4. Select the **`manifest.json`** file inside the cloned `BlindSpot-Links` folder.
 
 ### Using the Extension
-- **Automatic Interception:** Navigate to any dead link returning `HTTP 404` / `410` (or a dead domain returning a DNS/connection error). BlindSpot-Links automatically redirects the tab to the rescue dashboard (`index.html?url=...`) with live verification results, Priority 1 live links, Priority 2 `archive.org` snapshots, and a loop-safe *"Open Original URL Anyway"* bypass.
-- **Direct Auto-Redirect Mode (Optional):** Click the BlindSpot-Links toolbar icon and toggle **"Skip dashboard & redirect directly"** to jump straight to the Priority 1 live link or Priority 2 Wayback snapshot automatically, falling back to the red warning dashboard only when a link is `UNREGISTERED_FABRICATED`.
+- **Automatic Rescue & Redirect (Enabled by Default):** Navigate to any dead link returning `HTTP 404` / `410` (or a dead domain returning a DNS/connection error). BlindSpot-Links automatically resolves it via `resolver.js` and redirects your tab straight to the **Priority 1 live link** (if found) or **Priority 2 `archive.org` snapshot**. If no live or archived copy exists (`UNREGISTERED_FABRICATED`), it opens the local warning page (`index.html?url=...`) with an *"Open original URL"* bypass.
+- **Settings Toggle:** Click the BlindSpot-Links toolbar icon to toggle automatic interception or switch between direct auto-redirect and dashboard-first inspection.
 - **Right-Click Context Menu:** Right-click any hyperlink (or highlighted DOI/URL text) and select **"Verify / Rescue Citation Link with BlindSpot-Links"**.
-- **Toolbar Button:** Click the BlindSpot-Links icon in the Firefox toolbar to open the verifier dashboard at any time.
+- **Toolbar Button:** Click the BlindSpot-Links icon in the Firefox toolbar to check any URL or DOI manually.
 
 ---
 
