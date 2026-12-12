@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test Cases — BlindSpot-Links</title>
+  <meta name="description" content="Clickable 404 test links for judging BlindSpot-Links: live source redirects, archive.org recoveries, and fabricated controls.">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="wrap">
+    <header class="topbar">
+      <a href="index.html" class="brand">
+        <img src="icons/icon.svg" alt="" width="22" height="22">
+        <span>BlindSpot-Links</span>
+      </a>
+      <nav class="topbar-links" aria-label="Links">
+        <a href="index.html">Link Checker</a>
+        <a href="https://github.com/seanriordanm-cmd/BlindSpot-Links#readme" target="_blank" rel="noopener noreferrer">README</a>
+      </nav>
+    </header>
+
+    <h1>Judge Test Cases</h1>
+    <p class="lead">
+      With the Firefox extension installed, click any dead link below to test automatic redirection. Without the extension, click <strong>Check</strong> to test in the web verifier.
+    </p>
+
+    <section class="tc-group">
+      <h2>1. Priority 1 — Broken 404 Links &rarr; Direct Live Source</h2>
+      <ul class="tc-list">
+        <li class="tc-item">
+          <div class="tc-main">
+            <div class="tc-name">Broken PLOS journal path with real DOI <span class="tc-badge ok">Live PDF</span></div>
+            <a class="tc-url" href="https://journals.plos.org/plosone/article/10.1371/journal.pone.0115253" target="_blank" rel="noopener noreferrer">https://journals.plos.org/plosone/article/10.1371/journal.pone.0115253</a>
+          </div>
+          <a class="link-open secondary" href="index.html?url=https%3A%2F%2Fjournals.plos.org%2Fplosone%2Farticle%2F10.1371%2Fjournal.pone.0115253">Check</a>
+        </li>
+
+        <li class="tc-item">
+          <div class="tc-main">
+            <div class="tc-name">Trailing-period Nature DOI (404 at doi.org) <span class="tc-badge ok">Live PDF</span></div>
+            <a class="tc-url" href="https://doi.org/10.1038/s41586-020-2649-2." target="_blank" rel="noopener noreferrer">https://doi.org/10.1038/s41586-020-2649-2.</a>
+          </div>
+          <a class="link-open secondary" href="index.html?url=https%3A%2F%2Fdoi.org%2F10.1038%2Fs41586-020-2649-2.">Check</a>
+        </li>
+
+        <li class="tc-item">
+          <div class="tc-main">
+            <div class="tc-name">Broken arXiv URL (<code>.html</code> suffix — <em>Attention Is All You Need</em>) <span class="tc-badge ok">Live Paper</span></div>
+            <a class="tc-url" href="https://arxiv.org/abs/1706.03762.html" target="_blank" rel="noopener noreferrer">https://arxiv.org/abs/1706.03762.html</a>
+          </div>
+          <a class="link-open secondary" href="index.html?url=https%3A%2F%2Farxiv.org%2Fabs%2F1706.03762.html">Check</a>
+        </li>
+
+        <li class="tc-item">
+          <div class="tc-main">
+            <div class="tc-name">Broken NIH PMC URL (<code>/index.html</code> suffix) <span class="tc-badge ok">Live PMC / OA</span></div>
+            <a class="tc-url" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4277367/index.html" target="_blank" rel="noopener noreferrer">https://pmc.ncbi.nlm.nih.gov/articles/PMC4277367/index.html</a>
+          </div>
+          <a class="link-open secondary" href="index.html?url=https%3A%2F%2Fpmc.ncbi.nlm.nih.gov%2Farticles%2FPMC4277367%2Findex.html">Check</a>
+        </li>
+
+        <li class="tc-item">
+          <div class="tc-main">
+            <div class="tc-name">Broken non-DOI URL (<code>/index.php</code> — Firefox extension structural probe) <span class="tc-badge ok">Live Page (Ext)</span></div>
+            <a class="tc-url" href="https://www.law.berkeley.edu/library/robbins/index.php" target="_blank" rel="noopener noreferrer">https://www.law.berkeley.edu/library/robbins/index.php</a>
+          </div>
+          <a class="link-open secondary" href="index.html?url=https%3A%2F%2Fwww.law.berkeley.edu%2Flibrary%2Frobbins%2Findex.php">Check</a>
+        </li>
+      </ul>
+    </section>
+
+    <section class="tc-group">
+      <h2>2. Priority 2 — Real Rotted 404 Links &rarr; <code>archive.org</code> Recovery</h2>
+      <ul class="tc-list">
+        <li class="tc-item">
+          <div class="tc-main">
+            <div class="tc-name">University of Houston Law (GPTZero false positive) <span class="tc-badge arc">Wayback 2015</span></div>
+            <a class="tc-url" href="http://www.uh.edu/pride-stories/richard-haynes/index.php" target="_blank" rel="noopener noreferrer">http://www.uh.edu/pride-stories/richard-haynes/index.php</a>
+          </div>
+          <a class="link-open secondary" href="index.html?url=http%3A%2F%2Fwww.uh.edu%2Fpride-stories%2Frichard-haynes%2Findex.php">Check</a>
+        </li>
+
+        <li class="tc-item">
+          <div class="tc-main">
+            <div class="tc-name">UC Berkeley Law Robbins Collection (CiteKit flagged) <span class="tc-badge arc">Wayback 2019</span></div>
+            <a class="tc-url" href="https://www.law.berkeley.edu/library/robbins/CommonLawCivilLawTraditions.html" target="_blank" rel="noopener noreferrer">https://www.law.berkeley.edu/library/robbins/CommonLawCivilLawTraditions.html</a>
+          </div>
+          <a class="link-open secondary" href="index.html?url=https%3A%2F%2Fwww.law.berkeley.edu%2Flibrary%2Frobbins%2FCommonLawCivilLawTraditions.html">Check</a>
+        </li>
+
+        <li class="tc-item">
+          <div class="tc-main">
+            <div class="tc-name">Yale Law Class of 2014 Employment Data <span class="tc-badge arc">Wayback 2016</span></div>
+            <a class="tc-url" href="https://www.law.yale.edu/student-life/career-development/employment-data/class-2014-employment" target="_blank" rel="noopener noreferrer">https://www.law.yale.edu/student-life/career-development/employment-data/class-2014-employment</a>
+          </div>
+          <a class="link-open secondary" href="index.html?url=https%3A%2F%2Fwww.law.yale.edu%2Fstudent-life%2Fcareer-development%2Femployment-data%2Fclass-2014-employment">Check</a>
+        </li>
+
+        <li class="tc-item">
+          <div class="tc-main">
+            <div class="tc-name">IPCC AR6 WGII Full Report PDF <span class="tc-badge arc">Wayback 2024</span></div>
+            <a class="tc-url" href="https://report.ipcc.ch/ar6/wg2/IPCC_AR6_WGII_FullReport.pdf" target="_blank" rel="noopener noreferrer">https://report.ipcc.ch/ar6/wg2/IPCC_AR6_WGII_FullReport.pdf</a>
+          </div>
+          <a class="link-open secondary" href="index.html?url=https%3A%2F%2Freport.ipcc.ch%2Far6%2Fwg2%2FIPCC_AR6_WGII_FullReport.pdf">Check</a>
+        </li>
+      </ul>
+    </section>
+
+    <section class="tc-group">
+      <h2>3. Synthetic Controls — Fabricated Citations &rarr; Red Warning</h2>
+      <ul class="tc-list">
+        <li class="tc-item">
+          <div class="tc-main">
+            <div class="tc-name">Fabricated non-DOI URL <span class="tc-badge err">Unregistered</span></div>
+            <a class="tc-url" href="https://www.law.berkeley.edu/library/robbins/ComparativeJurisprudence2024.html" target="_blank" rel="noopener noreferrer">https://www.law.berkeley.edu/library/robbins/ComparativeJurisprudence2024.html</a>
+          </div>
+          <a class="link-open secondary" href="index.html?url=https%3A%2F%2Fwww.law.berkeley.edu%2Flibrary%2Frobbins%2FComparativeJurisprudence2024.html">Check</a>
+        </li>
+
+        <li class="tc-item">
+          <div class="tc-main">
+            <div class="tc-name">Fabricated Nature DOI <span class="tc-badge err">Unregistered</span></div>
+            <a class="tc-url" href="https://doi.org/10.1038/s41586-024-99999-x" target="_blank" rel="noopener noreferrer">https://doi.org/10.1038/s41586-024-99999-x</a>
+          </div>
+          <a class="link-open secondary" href="index.html?url=10.1038%2Fs41586-024-99999-x">Check</a>
+        </li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

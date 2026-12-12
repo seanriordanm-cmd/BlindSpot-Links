@@ -3,6 +3,7 @@
 **A Firefox browser extension and static verification dashboard that automatically rescues dead academic links—prioritizing existing alive links first and Internet Archive (`archive.org`) snapshots second—to separate ordinary link rot from AI citation hallucinations.**
 
 - **Live Static Web Demo (GitHub Pages):** [https://seanriordanm-cmd.github.io/BlindSpot-Links/](https://seanriordanm-cmd.github.io/BlindSpot-Links/)
+- **Clickable Judge Test Cases Page:** [https://seanriordanm-cmd.github.io/BlindSpot-Links/test-cases.html](https://seanriordanm-cmd.github.io/BlindSpot-Links/test-cases.html)
 - **Target Browser:** Mozilla Firefox (Manifest V2 — zero-build, instant load via `about:debugging`)
 - **Competition:** Blind Spot Hackathon (*24-hour hackathon solving neglected real-world problems "after the headlines"*)
 
@@ -34,9 +35,10 @@ BlindSpot-Links/
 ├── resolver.js      # Shared deterministic verification & priority-ranking engine
 ├── background.js    # Firefox MV2 auto-interceptor (404/410 & dead domains), context menu & toolbar action
 ├── manifest.json    # Firefox Manifest V2 extension definition
-├── index.html       # Unified rescue dashboard (GitHub Pages + moz-extension://)
+├── index.html       # Minimal link checker & extension dashboard (GitHub Pages + moz-extension://)
+├── test-cases.html  # Clickable 404 test suite for judges (live redirects, archive.org, controls)
 ├── app.js           # CSP-compliant UI controller & extension settings bridge
-├── styles.css       # Responsive editorial stylesheet
+├── styles.css       # Minimal utility stylesheet
 └── icons/           # Extension icons (SVG + 48/96/128 PNG)
 ```
 
@@ -59,18 +61,23 @@ Every dead URL or DOI runs through a strictly deterministic cascade:
 
 ---
 
-## 3. Verified 4-Case Benchmark Suite
+## 3. Judge Test Cases
 
-All four benchmark cases are baked into one-click test chips on the dashboard (`index.html`):
+Open **[test-cases.html](https://seanriordanm-cmd.github.io/BlindSpot-Links/test-cases.html)** in Firefox with the extension loaded to click each broken `404` link directly and watch automatic rescue in action:
 
-| # | Test Case | Target Input | Expected Verdict | Recovery Proof |
-| :-: | :--- | :--- | :--- | :--- |
-| 1 | **Real Rotted URL #1** *(GPTZero False Positive)* | `http://www.uh.edu/pride-stories/richard-haynes/index.php` | `VERIFIED_RECOVERED` | Wayback Machine snapshot (May 8, 2015 — Pre-AI) |
-| 2 | **Real Rotted URL #2** *(CiteKit False Flag)* | `https://www.law.berkeley.edu/library/robbins/CommonLawCivilLawTraditions.html` | `VERIFIED_RECOVERED` | Wayback Machine snapshot (Jan 5, 2019 — Pre-AI) |
-| 3 | **Fake Non-DOI URL** *(Synthetic Control)* | `https://www.law.berkeley.edu/library/robbins/ComparativeJurisprudence2024.html` | `UNREGISTERED_FABRICATED` | Zero footprint in registries or archive.org |
-| 4 | **Fake Nature DOI** *(Synthetic Control)* | `10.1038/s41586-024-99999-x` | `UNREGISTERED_FABRICATED` | HTTP 404 in Crossref, OpenAlex, and Wayback |
-
-*(Bonus: Test Priority 1 live Open Access PDF + canonical publisher resolution with any real DOI such as `10.1038/s41586-020-2649-2`.)*
+| # | Category | Broken Target (`HTTP 404`) | Expected Outcome |
+| :-: | :--- | :--- | :--- |
+| 1 | **Priority 1 (Live)** | `https://journals.plos.org/plosone/article/10.1371/journal.pone.0115253` | `VERIFIED_RECOVERED` → Live PLOS ONE OA PDF |
+| 2 | **Priority 1 (Live)** | `https://doi.org/10.1038/s41586-020-2649-2.` | `VERIFIED_RECOVERED` → Live Nature OA PDF |
+| 3 | **Priority 1 (Live)** | `https://arxiv.org/abs/1706.03762.html` | `VERIFIED_RECOVERED` → Live NeurIPS / arXiv paper |
+| 4 | **Priority 1 (Live)** | `https://pmc.ncbi.nlm.nih.gov/articles/PMC4277367/index.html` | `VERIFIED_RECOVERED` → Live PMC article / OA PDF |
+| 5 | **Priority 1 (Live · Ext)** | `https://www.law.berkeley.edu/library/robbins/index.php` | `VERIFIED_RECOVERED` → Live Berkeley Law page (extension structural probe) |
+| 6 | **Priority 2 (`archive.org`)** | `http://www.uh.edu/pride-stories/richard-haynes/index.php` *(GPTZero false positive)* | `VERIFIED_RECOVERED` → Wayback Machine (May 8, 2015) |
+| 7 | **Priority 2 (`archive.org`)** | `https://www.law.berkeley.edu/library/robbins/CommonLawCivilLawTraditions.html` *(CiteKit flagged)* | `VERIFIED_RECOVERED` → Wayback Machine (Jan 5, 2019) |
+| 8 | **Priority 2 (`archive.org`)** | `https://www.law.yale.edu/student-life/career-development/employment-data/class-2014-employment` | `VERIFIED_RECOVERED` → Wayback Machine (Jan 31, 2016) |
+| 9 | **Priority 2 (`archive.org`)** | `https://report.ipcc.ch/ar6/wg2/IPCC_AR6_WGII_FullReport.pdf` | `VERIFIED_RECOVERED` → Wayback Machine (Aug 28, 2024) |
+| 10 | **Control (Fake URL)** | `https://www.law.berkeley.edu/library/robbins/ComparativeJurisprudence2024.html` | `UNREGISTERED_FABRICATED` (Red warning) |
+| 11 | **Control (Fake DOI)** | `10.1038/s41586-024-99999-x` | `UNREGISTERED_FABRICATED` (Red warning) |
 
 ### Sample APA Bibliography for Testing
 

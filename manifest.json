@@ -33,6 +33,7 @@
   },
   "web_accessible_resources": [
     "index.html",
+    "test-cases.html",
     "styles.css",
     "app.js",
     "resolver.js",

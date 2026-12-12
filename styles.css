@@ -472,6 +472,87 @@ h1 {
 .trace-tag.error { color: var(--warn-ink); }
 .trace-tag.skipped { color: var(--muted); }
 
+/* Test Cases Page */
+.tc-group {
+  margin-top: 1.6rem;
+}
+
+.tc-group h2 {
+  margin: 0 0 0.65rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.tc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.tc-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  border-bottom: 1px solid var(--border);
+  background: #ffffff;
+}
+
+.tc-item:last-child {
+  border-bottom: none;
+}
+
+.tc-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.tc-name {
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.tc-url {
+  display: block;
+  margin-top: 0.15rem;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+}
+
+.tc-badge {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.08rem 0.4rem;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.tc-badge.ok {
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+}
+
+.tc-badge.arc {
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+.tc-badge.err {
+  background: var(--err-bg);
+  color: var(--err-ink);
+}
+
 @media (max-width: 540px) {
   .wrap {
     padding: 1.5rem 1rem 2rem;
