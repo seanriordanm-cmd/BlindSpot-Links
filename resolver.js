@@ -348,7 +348,7 @@
         strippedIndex.protocol = 'https:';
         strippedIndex.pathname = u.pathname.replace(/\/(?:index\.(?:php|html?|jsp|asp)|default\.aspx?)$/i, '/');
         if (strippedIndex.pathname !== '/' || !hasDeepPath) {
-          add(strippedIndex.toString(), 'Directory Index Canonical URL', 'Removed legacy /index.php or /index.html suffix', true);
+          add(strippedIndex.toString(), 'Directory Index Canonical URL', 'Removed trailing /index filename', true);
         }
       } else if (/\.(?:html?|php|aspx?|jsp)$/i.test(u.pathname)) {
         // 2. Strip legacy .html / .htm / .php extension for clean-URL migrations
@@ -356,31 +356,31 @@
         strippedExt.protocol = 'https:';
         strippedExt.pathname = u.pathname.replace(/\.(?:html?|php|aspx?|jsp)$/i, '');
         if (strippedExt.pathname && strippedExt.pathname !== '/') {
-          add(strippedExt.toString(), 'Clean Canonical URL (no .html/.php)', 'Removed legacy .html or .php extension', true);
+          add(strippedExt.toString(), 'Clean Canonical URL (no .html/.php)', 'Removed trailing .html/.php suffix', true);
         }
       } else if (!parsed.doi && hasDeepPath && !u.pathname.endsWith('/') && !/\.[a-z0-9]{2,5}$/i.test(u.pathname)) {
         // 3. Check .html and .php suffixes on extensionless non-DOI paths
         const withHtml = new URL(u.toString());
         withHtml.protocol = 'https:';
         withHtml.pathname = u.pathname + '.html';
-        add(withHtml.toString(), 'HTML Extension Canonical URL', 'Added .html extension to path', true);
+        add(withHtml.toString(), 'HTML Extension Canonical URL', 'Appended missing .html suffix', true);
 
         const withPhp = new URL(u.toString());
         withPhp.protocol = 'https:';
         withPhp.pathname = u.pathname + '.php';
-        add(withPhp.toString(), 'PHP Extension Canonical URL', 'Added .php extension to path', true);
+        add(withPhp.toString(), 'PHP Extension Canonical URL', 'Appended missing .php suffix', true);
       }
 
       // 4. Cleaned tracking params / punctuation
       if (parsed.trackingCleanedUrl !== parsed.targetUrl) {
-        add(parsed.trackingCleanedUrl, 'Cleaned Canonical URL', 'Removed tracking parameters or trailing citation punctuation', false);
+        add(parsed.trackingCleanedUrl, 'Cleaned Canonical URL', 'Stripped tracking parameters or punctuation', false);
       }
 
       // 5. HTTPS upgrade (if original was http://)
       if (u.protocol === 'http:') {
         const httpsUrl = new URL(u.toString());
         httpsUrl.protocol = 'https:';
-        add(httpsUrl.toString(), 'HTTPS Canonical Upgrade', 'Upgraded legacy http:// link to https://', false);
+        add(httpsUrl.toString(), 'HTTPS Canonical Upgrade', 'Upgraded URL from HTTP to HTTPS', false);
       }
 
       // 6. www. subdomain toggle
@@ -388,10 +388,10 @@
       altHost.protocol = 'https:';
       if (/^www\./i.test(altHost.hostname)) {
         altHost.hostname = altHost.hostname.replace(/^www\./i, '');
-        add(altHost.toString(), 'Root Domain Variant (no www)', 'Checked canonical host without www. prefix', false);
+        add(altHost.toString(), 'Root Domain Variant (no www)', 'Removed www subdomain prefix', false);
       } else {
         altHost.hostname = 'www.' + altHost.hostname;
-        add(altHost.toString(), 'WWW Subdomain Variant', 'Checked canonical host with www. prefix', false);
+        add(altHost.toString(), 'WWW Subdomain Variant', 'Added www subdomain prefix', false);
       }
 
       // 7. Trailing slash toggle on deep paths (only if non-file path)
@@ -399,7 +399,7 @@
         const slashAlt = new URL(u.toString());
         slashAlt.pathname = u.pathname.endsWith('/') ? u.pathname.slice(0, -1) : u.pathname + '/';
         if (normalizeForComparison(slashAlt.toString()) !== origNorm || slashAlt.toString() !== parsed.targetUrl) {
-          add(slashAlt.toString(), 'Normalized Path Variant', 'Normalized trailing slash', false);
+          add(slashAlt.toString(), 'Normalized Path Variant', 'Normalized trailing URL slash', false);
         }
       }
     } catch (_) {
@@ -1263,22 +1263,23 @@
 
     let verdictReason;
     if (verifiedLiveVariant) {
-      verdictReason = canProbeLive
-        ? 'A live canonical URL was deterministically verified with HTTP 200 — this citation broke due to URL drift, not AI hallucination.'
-        : 'A canonical .html/.php URL target was deterministically verified — this citation broke due to URL path drift, not AI hallucination.';
-    } else if (verifiedRegistry && verifiedArchive) {
-      verdictReason = 'Confirmed in scholarly registries (Crossref/OpenAlex) and preserved in the Internet Archive. Genuine citation affected by link rot.';
+      verdictReason = aliveStructural[0].reason || 'Resolved live URL variant';
     } else if (verifiedRegistry) {
-      verdictReason = 'Confirmed as a registered scholarly work in Crossref/OpenAlex. Genuine citation with live canonical or Open Access recovery.';
+      if (openAlex && openAlex.found && openAlex.oaLinks.length > 0) {
+        verdictReason = 'Found Open Access copy via OpenAlex';
+      } else if (crossref && crossref.found && openAlex && openAlex.found) {
+        verdictReason = 'Matched DOI in Crossref and OpenAlex';
+      } else if (crossref && crossref.found) {
+        verdictReason = 'Matched DOI in Crossref registry';
+      } else {
+        verdictReason = 'Matched record in OpenAlex registry';
+      }
     } else if (verifiedArchive) {
-      const archDate = (wayback && wayback.found && wayback.display) || (archivedStructural[0] && archivedStructural[0].display) || 'archive.org';
-      const archPreAi = Boolean((wayback && wayback.found && wayback.isPreAiEra) || (archivedStructural[0] && archivedStructural[0].isPreAiEra));
-      const eraNote = archPreAi
-        ? ` Preserved on ${archDate} (pre-AI era), proving ordinary link rot rather than AI fabrication.`
-        : ` Preserved on ${archDate}, proving this URL existed online and broke due to link rot.`;
-      verdictReason = `Verified via Internet Archive Wayback Machine.${eraNote}`;
+      verdictReason = (wayback && wayback.found)
+        ? 'Recovered snapshot from Wayback Machine'
+        : 'Found Wayback snapshot via URL variant';
     } else {
-      verdictReason = 'Zero matches across Crossref, OpenAlex, and the Internet Archive Wayback Machine. No deterministic registry or historical web footprint exists for this citation.';
+      verdictReason = 'No match in registries or archives';
     }
 
     const metadata = {
