@@ -1,11 +1,10 @@
 # BlindSpot-Links
 
-**A Firefox browser extension and static verification dashboard that automatically rescues dead academic links—prioritizing existing alive links first and Internet Archive (`archive.org`) snapshots second—to separate ordinary link rot from AI citation hallucinations.**
+**A Firefox browser extension and static webapp that automatically rescues dead academic links—prioritizing existing alive links first and Internet Archive (`archive.org`) snapshots second—to separate ordinary link rot from AI citation hallucinations.**
 
 - **Live Static Web Demo (GitHub Pages):** [https://seanriordanm-cmd.github.io/BlindSpot-Links/](https://seanriordanm-cmd.github.io/BlindSpot-Links/)
 - **Clickable Judge Test Cases Page:** [https://seanriordanm-cmd.github.io/BlindSpot-Links/test-cases.html](https://seanriordanm-cmd.github.io/BlindSpot-Links/test-cases.html)
 - **Target Browser:** Mozilla Firefox (Manifest V2 — zero-build, instant load via `about:debugging`)
-- **Competition:** Blind Spot Hackathon (*24-hour hackathon solving neglected real-world problems "after the headlines"*)
 
 ---
 
@@ -13,36 +12,36 @@
 
 In 2023–2024, high-profile AI citation hallucination scandals (such as *Mata v. Avianca*) dominated legal and academic headlines. In response, universities, journals, and courts rapidly adopted automated AI citation-checking tools (e.g., GPTZero's Hallucination Detector).
 
-Once the headlines faded, an overlooked collateral-damage blind spot emerged: **automated checkers routinely treat any dead URL (`HTTP 404` / `410` or expired host) as evidence of a fabricated AI citation**, creating false-positive misconduct flags against real scholarship affected by ordinary web link rot.
+Once the headlines faded, an overlooked blind spot emerged: **automated checkers routinely treat any dead URL (`HTTP 404` / `410` or expired host) as evidence of a fabricated AI citation**, creating false-positive misconduct flags against real scholarship affected by ordinary web link rot.
 
 ### Empirical False-Positive Findings
 
-We tested leading citation checkers against real, pre-AI university web pages that have since rotted alongside synthetic fabricated controls:
+I tested the leading citation checker against real, pre-AI university web pages with rotted links alongside synthetic fabricated controls. I also tested CiteKit, a far less popular, purpose built tool, simply to see if the issue was isolated to GPTZero:
 
 1. **GPTZero Hallucination Detector — Real UH Law Profile Flagged Red:**
    When scanning a 4-citation APA bibliography, **GPTZero's Hallucination Detector** marked the genuine, pre-AI University of Houston URL (`http://www.uh.edu/pride-stories/richard-haynes/index.php` — *"Alum Richard Haynes Creates a Legal Legacy"*, archived May 8, 2015) red as *"contain errors or not found online,"* grouping a real university profile directly alongside two completely fabricated references.
 2. **CiteKit Link Checker — UC Berkeley Law Guide Scored Identically to Fake Citations:**
-   When tested on the real rotted UC Berkeley Law Robbins Collection URL (`https://www.law.berkeley.edu/library/robbins/CommonLawCivilLawTraditions.html`, archived January 5, 2019) alongside two synthetic fabricated references, **CiteKit** (a highly similar purpose-built tool for academics) marked all three equally broken (`0 valid / 3 broken`) without recovering the archived source or distinguishing link rot from AI fabrication.
+   When tested on the real rotted UC Berkeley Law Robbins Collection URL (`https://www.law.berkeley.edu/library/robbins/CommonLawCivilLawTraditions.html`, archived January 5, 2019) alongside two synthetic fabricated references, **CiteKit** marked all three equally broken (`0 valid / 3 broken`) without recovering the archived source or distinguishing link rot from AI fabrication.
 
 ---
 
 ## 2. Architecture & Deterministic Rescue Cascade
 
-`BlindSpot-Links` uses a **single shared resolution engine (`resolver.js`)** with zero external runtime dependencies, zero backend servers, and zero risky LLM/semantic guessing.
+`BlindSpot-Links` uses a **single shared engine (`resolver.js`) with no backend or LLM semantic guessing.
 
 ```text
 BlindSpot-Links/
-├── resolver.js      # Shared deterministic verification & priority-ranking engine
+├── resolver.js      # Parses inputs, searches repositories, and prioritizes dead links
 ├── background.js    # Firefox MV2 auto-interceptor (404/410 & dead domains), context menu & toolbar action
 ├── manifest.json    # Firefox Manifest V2 extension definition
 ├── index.html       # Minimal link checker & extension dashboard (GitHub Pages + moz-extension://)
 ├── test-cases.html  # Clickable 404 test suite for judges (live redirects, archive.org, controls)
-├── app.js           # CSP-compliant UI controller & extension settings bridge
+├── app.js           # UI controller & extension settings
 ├── styles.css       # Minimal utility stylesheet
 └── icons/           # Extension icons (SVG + 48/96/128 PNG)
 ```
 
-### Strict Two-Tier Redirect Priority (Zero Semantic Guessing)
+### Redirect priority (prioritizes live sites)
 
 Every dead URL or DOI runs through a strictly deterministic cascade:
 
@@ -81,7 +80,7 @@ Open **[test-cases.html](https://seanriordanm-cmd.github.io/BlindSpot-Links/test
 
 ### Sample APA Bibliography for Testing
 
-Copy-paste these 4 citations into GPTZero, CiteKit, or other citation checkers to reproduce the false-positive link-rot blind spot:
+Copy-paste these 4 citations into GPTZero or other citation checkers to reproduce the false-positive link-rot blind spot:
 
 1. University of Houston. (n.d.). *Alum Richard Haynes creates a legal legacy*. University of Houston Pride Stories. http://www.uh.edu/pride-stories/richard-haynes/index.php *(Real · Link Rot — 2015 archive)*
 2. Robbins Collection, School of Law, University of California, Berkeley. (n.d.). *The common law and civil law traditions*. https://www.law.berkeley.edu/library/robbins/CommonLawCivilLawTraditions.html *(Real · Link Rot — 2019 archive)*
@@ -91,8 +90,6 @@ Copy-paste these 4 citations into GPTZero, CiteKit, or other citation checkers t
 ---
 
 ## 4. Installing the Firefox Extension
-
-No build step or npm install is required.
 
 1. Clone or download this repository:
    ```bash
@@ -123,6 +120,11 @@ No build step or npm install is required.
 ---
 
 ## 6. AI-Assistance Disclosure
+
+AI coding assistance was used (Google Antigravity) for pretty much all code as well as icon assets and some of this documentation (AI writing only remains when it's word for word what I would have wrote)
+
+I also used GPTZero for test cases
+
 
 In accordance with Blind Spot Hackathon transparency rules:
 - AI coding assistance (Google Antigravity / LLM tools) was used to draft the project specification, implement the JavaScript/HTML/CSS codebase (`resolver.js`, `background.js`, `manifest.json`, `index.html`, `app.js`, `styles.css`), generate icon assets, and write documentation.
