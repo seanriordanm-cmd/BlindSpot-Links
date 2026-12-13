@@ -121,6 +121,6 @@ Copy-paste these 4 citations into GPTZero or other citation checkers to reproduc
 
 ## 6. AI-Assistance Disclosure
 
-AI coding assistance was used (Google Antigravity) for pretty much all code as well as icon assets and some of this documentation (AI writing only remains when it's word for word what I would have wrote)
+AI coding assistance was used (Google Antigravity) for pretty much all code as well as icon assets and some of this documentation (AI writing only remains when it's word for word what I would have written)
 
-I also used GPTZero for test cases
+Tested cases against GPTZero
