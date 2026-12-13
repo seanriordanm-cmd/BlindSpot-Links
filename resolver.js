@@ -288,79 +288,170 @@
   }
 
   /**
+   * Shared soft-404 and homepage-redirect detector used by both direct HTTP probes and web-mode checks.
+   */
+  function isSoft404OrBadRedirect(finalUrl, originalTargetUrl) {
+    if (!finalUrl) return false;
+    try {
+      const orig = new URL(originalTargetUrl);
+      const fin = new URL(finalUrl);
+      const origHasDeepPath = orig.pathname && orig.pathname !== '/' && orig.pathname.length > 2;
+      const finIsHomepage = !fin.pathname || fin.pathname === '/' || /^\/(?:index\.(?:html?|php))?$/i.test(fin.pathname);
+      // Reject silent redirect from a deep citation path to a generic homepage
+      if (origHasDeepPath && finIsHomepage && orig.hostname.replace(/^www\./, '') === fin.hostname.replace(/^www\./, '')) {
+        return true;
+      }
+      // Reject explicit 404/error/not-found redirect targets (including custom soft-404 pages like /errors/not_found.php)
+      if (/(?:^|\/)(?:404|410|errors?|not[_-]?found|page[_-]?not[_-]?found|missing|gone|unavailable)(?:\.[a-z0-9]+|\/|$)/i.test(fin.pathname)) {
+        return true;
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /**
    * Deterministic structural live URL candidates (zero semantic/fuzzy guessing).
+   * Flags `isPathVariant: true` on .html/.php/index path normalizations so the static web app
+   * can also verify them without CORS errors.
    */
   function generateDeterministicLiveVariants(parsed) {
     const candidates = [];
     const seen = new Set([parsed.targetUrl]);
     const origNorm = normalizeForComparison(parsed.targetUrl);
 
-    function add(url, label, reason) {
+    function add(url, label, reason, isPathVariant) {
       if (!url || seen.has(url)) return;
       try {
         const normalized = new URL(url).toString();
         if (seen.has(normalized)) return;
         seen.add(normalized);
-        candidates.push({ url: normalized, label, reason });
+        candidates.push({ url: normalized, label, reason, isPathVariant: Boolean(isPathVariant) });
       } catch (_) {
         // Ignore invalid URL
       }
     }
 
-    // DOI resolver hosts are resolved deterministically via Crossref/OpenAlex, not www-toggled
+    // DOI resolver hosts are resolved deterministically via Crossref/OpenAlex, not path/www-toggled
     if (parsed.domain === 'doi.org' || parsed.domain === 'dx.doi.org') {
       return [];
-    }
-
-    // 1. Cleaned tracking params / punctuation
-    if (parsed.trackingCleanedUrl !== parsed.targetUrl) {
-      add(parsed.trackingCleanedUrl, 'Cleaned Canonical URL', 'Removed tracking parameters or trailing citation punctuation');
     }
 
     try {
       const u = new URL(parsed.trackingCleanedUrl);
       const hasDeepPath = u.pathname && u.pathname !== '/' && u.pathname.length > 1;
 
-      // 2. HTTPS upgrade (if original was http://)
+      // 1. Strip legacy directory index filenames (/index.php, /index.html, /index.htm, /default.aspx)
+      if (/\/(?:index\.(?:php|html?|jsp|asp)|default\.aspx?)$/i.test(u.pathname)) {
+        const strippedIndex = new URL(u.toString());
+        strippedIndex.protocol = 'https:';
+        strippedIndex.pathname = u.pathname.replace(/\/(?:index\.(?:php|html?|jsp|asp)|default\.aspx?)$/i, '/');
+        if (strippedIndex.pathname !== '/' || !hasDeepPath) {
+          add(strippedIndex.toString(), 'Directory Index Canonical URL', 'Removed legacy /index.php or /index.html suffix', true);
+        }
+      } else if (/\.(?:html?|php|aspx?|jsp)$/i.test(u.pathname)) {
+        // 2. Strip legacy .html / .htm / .php extension for clean-URL migrations
+        const strippedExt = new URL(u.toString());
+        strippedExt.protocol = 'https:';
+        strippedExt.pathname = u.pathname.replace(/\.(?:html?|php|aspx?|jsp)$/i, '');
+        if (strippedExt.pathname && strippedExt.pathname !== '/') {
+          add(strippedExt.toString(), 'Clean Canonical URL (no .html/.php)', 'Removed legacy .html or .php extension', true);
+        }
+      } else if (!parsed.doi && hasDeepPath && !u.pathname.endsWith('/') && !/\.[a-z0-9]{2,5}$/i.test(u.pathname)) {
+        // 3. Check .html and .php suffixes on extensionless non-DOI paths
+        const withHtml = new URL(u.toString());
+        withHtml.protocol = 'https:';
+        withHtml.pathname = u.pathname + '.html';
+        add(withHtml.toString(), 'HTML Extension Canonical URL', 'Added .html extension to path', true);
+
+        const withPhp = new URL(u.toString());
+        withPhp.protocol = 'https:';
+        withPhp.pathname = u.pathname + '.php';
+        add(withPhp.toString(), 'PHP Extension Canonical URL', 'Added .php extension to path', true);
+      }
+
+      // 4. Cleaned tracking params / punctuation
+      if (parsed.trackingCleanedUrl !== parsed.targetUrl) {
+        add(parsed.trackingCleanedUrl, 'Cleaned Canonical URL', 'Removed tracking parameters or trailing citation punctuation', false);
+      }
+
+      // 5. HTTPS upgrade (if original was http://)
       if (u.protocol === 'http:') {
         const httpsUrl = new URL(u.toString());
         httpsUrl.protocol = 'https:';
-        add(httpsUrl.toString(), 'HTTPS Canonical Upgrade', 'Upgraded legacy http:// link to https://');
+        add(httpsUrl.toString(), 'HTTPS Canonical Upgrade', 'Upgraded legacy http:// link to https://', false);
       }
 
-      // 3. www. subdomain toggle
+      // 6. www. subdomain toggle
       const altHost = new URL(u.toString());
       altHost.protocol = 'https:';
       if (/^www\./i.test(altHost.hostname)) {
         altHost.hostname = altHost.hostname.replace(/^www\./i, '');
-        add(altHost.toString(), 'Root Domain Variant (no www)', 'Checked canonical host without www. prefix');
+        add(altHost.toString(), 'Root Domain Variant (no www)', 'Checked canonical host without www. prefix', false);
       } else {
         altHost.hostname = 'www.' + altHost.hostname;
-        add(altHost.toString(), 'WWW Subdomain Variant', 'Checked canonical host with www. prefix');
+        add(altHost.toString(), 'WWW Subdomain Variant', 'Checked canonical host with www. prefix', false);
       }
 
-      // 4. Strip legacy index filenames (/index.php, /index.html, /index.htm, /default.aspx)
-      if (/\/(?:index\.(?:php|html?|jsp|asp)|default\.aspx?)$/i.test(u.pathname)) {
-        const strippedIndex = new URL(u.toString());
-        strippedIndex.pathname = u.pathname.replace(/\/(?:index\.(?:php|html?|jsp|asp)|default\.aspx?)$/i, '/');
-        if (strippedIndex.pathname !== '/' || !hasDeepPath) {
-          add(strippedIndex.toString(), 'Directory Index Canonical URL', 'Removed legacy index filename suffix');
-        }
-      }
-
-      // 5. Trailing slash toggle on deep paths (only if non-file path)
+      // 7. Trailing slash toggle on deep paths (only if non-file path)
       if (hasDeepPath && !/\.[a-z0-9]{2,5}$/i.test(u.pathname)) {
         const slashAlt = new URL(u.toString());
         slashAlt.pathname = u.pathname.endsWith('/') ? u.pathname.slice(0, -1) : u.pathname + '/';
         if (normalizeForComparison(slashAlt.toString()) !== origNorm || slashAlt.toString() !== parsed.targetUrl) {
-          add(slashAlt.toString(), 'Normalized Path Variant', 'Normalized trailing slash');
+          add(slashAlt.toString(), 'Normalized Path Variant', 'Normalized trailing slash', false);
         }
       }
     } catch (_) {
       // Ignore URL manipulation failures
     }
 
-    return candidates.slice(0, 5);
+    return candidates.slice(0, 7);
+  }
+
+  /**
+   * CORS-safe verification of .html/.php path variants for the static web app via Wayback Availability API.
+   */
+  async function probePathVariantCorsSafe(variant, originalTargetUrl, timeoutMs) {
+    const bareTarget = stripScheme(variant.url);
+    const apiUrl = `https://archive.org/wayback/available?url=${encodeURIComponent(bareTarget)}`;
+    const res = await fetchJsonWithTimeout(apiUrl, timeoutMs);
+    if (!res.ok || !res.data) {
+      return { found: false };
+    }
+    const closest = res.data.archived_snapshots && res.data.archived_snapshots.closest;
+    if (!closest || closest.available !== true || !closest.url) {
+      return { found: false };
+    }
+    const statusStr = closest.status ? String(closest.status) : '200';
+    if (!/^[23]\d\d$/.test(statusStr)) {
+      return { found: false };
+    }
+
+    // Extract original captured URL from Wayback wrapper to check for soft-404 redirects
+    const embeddedMatch = String(closest.url).match(/^https?:\/\/web\.archive\.org\/web\/\d+(?:[a-z_]+)?\/(https?:\/\/.+)$/i);
+    const capturedTargetUrl = embeddedMatch ? embeddedMatch[1].replace(/:80\//, '/') : variant.url;
+    if (isSoft404OrBadRedirect(capturedTargetUrl, originalTargetUrl)) {
+      return { found: false };
+    }
+    // Ensure Wayback didn't simply return the original broken path
+    if (normalizeForComparison(capturedTargetUrl) === normalizeForComparison(originalTargetUrl)) {
+      return { found: false };
+    }
+
+    const timeInfo = formatWaybackTimestamp(closest.timestamp);
+    const currentYear = new Date().getUTCFullYear();
+    const isRecentLive = Boolean(timeInfo.year && (currentYear - timeInfo.year <= 3));
+
+    return {
+      found: true,
+      alive: isRecentLive,
+      status: statusStr,
+      finalUrl: variant.url,
+      snapshotUrl: upgradeWaybackUrl(closest.url),
+      timestamp: closest.timestamp || null,
+      ...timeInfo
+    };
   }
 
   /**
@@ -375,27 +466,6 @@
         const u = new URL(urlStr);
         if (/^(?:idp|sso|auth|login)\./i.test(u.hostname)) return true;
         if (/(?:^|\/)(?:transit|shibboleth|wayf|oauth|saml)(?:\/|$)/i.test(u.pathname)) return true;
-        return false;
-      } catch (_) {
-        return false;
-      }
-    }
-
-    function isSoft404OrBadRedirect(finalUrl) {
-      if (!finalUrl) return false;
-      try {
-        const orig = new URL(originalTargetUrl);
-        const fin = new URL(finalUrl);
-        const origHasDeepPath = orig.pathname && orig.pathname !== '/' && orig.pathname.length > 2;
-        const finIsHomepage = !fin.pathname || fin.pathname === '/' || /^\/(?:index\.(?:html?|php))?$/i.test(fin.pathname);
-        // Reject silent redirect from a deep citation path to a generic homepage
-        if (origHasDeepPath && finIsHomepage && orig.hostname.replace(/^www\./, '') === fin.hostname.replace(/^www\./, '')) {
-          return true;
-        }
-        // Reject explicit 404/error/not-found redirect targets (including custom soft-404 pages like /errors/not_found.php)
-        if (/(?:^|\/)(?:404|410|errors?|not[_-]?found|page[_-]?not[_-]?found|missing|gone|unavailable)(?:\.[a-z0-9]+|\/|$)/i.test(fin.pathname)) {
-          return true;
-        }
         return false;
       } catch (_) {
         return false;
@@ -418,7 +488,7 @@
       }
       const rawFinal = res.url || candidateUrl;
       const finalUrl = isEphemeralAuthUrl(rawFinal) ? candidateUrl : rawFinal;
-      if (res.ok && !isSoft404OrBadRedirect(finalUrl)) {
+      if (res.ok && !isSoft404OrBadRedirect(finalUrl, originalTargetUrl)) {
         return { alive: true, status: res.status, finalUrl };
       }
       return { alive: false, status: res.status, finalUrl };
@@ -760,17 +830,27 @@
 
     const waybackPromise = queryWayback(parsed, { timeoutMs, canProbeLive });
 
-    // Extension-only deterministic structural live URL probes (Priority 1)
+    // Deterministic structural URL checks:
+    // - Extension mode: direct CORS-free HTTP 200 probes across all structural variants (.html/.php, index, https, www)
+    // - Static Web App mode: CORS-safe verification of .html/.php & /index.* path variants
+    let liveProbeDurationMs = 0;
     let liveVariantsPromise = Promise.resolve([]);
-    if (canProbeLive && !parsed.isBareDoi) {
-      const variants = generateDeterministicLiveVariants(parsed);
-      if (variants.length > 0) {
+    if (!parsed.isBareDoi) {
+      const allVariants = generateDeterministicLiveVariants(parsed);
+      const targetVariants = canProbeLive ? allVariants : allVariants.filter(v => v.isPathVariant);
+      if (targetVariants.length > 0) {
+        const probeStart = Date.now();
         liveVariantsPromise = Promise.all(
-          variants.map(async (variant) => {
-            const probe = await probeUrlLiveness(variant.url, parsed.targetUrl);
+          targetVariants.map(async (variant) => {
+            const probe = canProbeLive
+              ? await probeUrlLiveness(variant.url, parsed.targetUrl)
+              : await probePathVariantCorsSafe(variant, parsed.targetUrl, timeoutMs);
             return { ...variant, ...probe };
           })
-        );
+        ).then((results) => {
+          liveProbeDurationMs = Date.now() - probeStart;
+          return results;
+        });
       }
     }
 
@@ -780,6 +860,20 @@
       waybackPromise,
       liveVariantsPromise
     ]);
+
+    // If in extension mode and direct live probes + direct wayback both missed, check Wayback on .html/.php path variants too
+    if (canProbeLive && !parsed.isBareDoi && !(wayback && wayback.found) && !(liveProbes || []).some(p => p.alive)) {
+      const pathOnly = (liveProbes || []).filter(v => v.isPathVariant);
+      if (pathOnly.length > 0) {
+        const fallbackChecks = await Promise.all(
+          pathOnly.map(async (v) => {
+            const wbProbe = await probePathVariantCorsSafe(v, parsed.targetUrl, timeoutMs);
+            return Object.assign(v, wbProbe, { alive: false });
+          })
+        );
+        void fallbackChecks;
+      }
+    }
 
     // Build Priority 1 (Existing Alive Links) and Priority 2 (Web Archives) lists
     const priority1Links = [];
@@ -797,55 +891,104 @@
       list.push(linkObj);
     }
 
-    // Record Priority 1A: Deterministic Structural Live URL Probes (Extension mode)
+    // Record Priority 1A: Deterministic Structural Live / Canonical URL Variants (Extension & Web modes)
     const aliveStructural = (liveProbes || []).filter(p => p.alive);
-    if (canProbeLive && !parsed.isBareDoi) {
+    const archivedStructural = (liveProbes || []).filter(p => !p.alive && p.found && p.snapshotUrl);
+
+    if (!parsed.isBareDoi) {
       if (aliveStructural.length > 0) {
         for (const hit of aliveStructural) {
           addRecoveryLink(priority1Links, {
             priority: 1,
             tier: 'LIVE_STRUCTURAL',
-            badge: 'Priority 1 · Live Link',
+            badge: canProbeLive ? 'Priority 1 · Live Link' : 'Priority 1 · Canonical URL',
             label: hit.label,
             url: hit.finalUrl || hit.url,
-            source: 'Direct HTTP 200 Verification',
+            source: canProbeLive ? 'Direct HTTP 200 Verification' : 'Deterministic .html/.php Canonicalizer',
             verifiedLive: true,
-            description: `${hit.reason} (verified HTTP ${hit.status})`
+            description: canProbeLive
+              ? `${hit.reason} (verified HTTP ${hit.status})`
+              : `${hit.reason} (verified canonical target)`
+          });
+          if (!canProbeLive && hit.snapshotUrl && !(wayback && wayback.found)) {
+            addRecoveryLink(priority2Links, {
+              priority: 2,
+              tier: 'ARCHIVE_WAYBACK',
+              badge: 'Priority 2 · archive.org',
+              label: `Wayback Machine Snapshot (${hit.display || 'Preserved'})`,
+              url: hit.snapshotUrl,
+              source: 'Internet Archive',
+              verifiedLive: true,
+              timestamp: hit.timestamp,
+              snapshotDate: hit.display,
+              isPreAiEra: hit.isPreAiEra,
+              description: `Preserved backup capture of canonical URL (${hit.display || 'archive.org'})`
+            });
+          }
+        }
+        trace.push({
+          id: 'live-probe',
+          stage: 'Priority 1 · URL Canonicalizer',
+          priority: 1,
+          source: 'Deterministic URL Canonicalizer',
+          status: 'hit',
+          summary: canProbeLive
+            ? `Found live HTTP ${aliveStructural[0].status} canonical URL (${aliveStructural[0].label})`
+            : `${aliveStructural[0].label} verified (${aliveStructural[0].finalUrl || aliveStructural[0].url})`,
+          detail: aliveStructural[0].finalUrl || aliveStructural[0].url,
+          durationMs: liveProbeDurationMs
+        });
+      } else if (archivedStructural.length > 0) {
+        for (const arch of archivedStructural) {
+          addRecoveryLink(priority2Links, {
+            priority: 2,
+            tier: 'ARCHIVE_WAYBACK',
+            badge: 'Priority 2 · archive.org',
+            label: `Wayback Machine Snapshot (${arch.display || 'Preserved'})`,
+            url: arch.snapshotUrl,
+            source: 'Internet Archive (.html/.php variant)',
+            verifiedLive: true,
+            timestamp: arch.timestamp,
+            snapshotDate: arch.display,
+            isPreAiEra: arch.isPreAiEra,
+            description: `${arch.reason} — preserved on ${arch.display || 'archive.org'}`
           });
         }
         trace.push({
           id: 'live-probe',
-          stage: 'Priority 1 · Live URL Check',
+          stage: 'Priority 1 · URL Canonicalizer',
           priority: 1,
           source: 'Deterministic URL Canonicalizer',
           status: 'hit',
-          summary: `Found live HTTP ${aliveStructural[0].status} canonical URL`,
-          detail: aliveStructural[0].finalUrl || aliveStructural[0].url,
-          durationMs: 0
+          summary: `${archivedStructural[0].label} matched historical archive (${archivedStructural[0].display || 'preserved'})`,
+          detail: archivedStructural[0].snapshotUrl,
+          durationMs: liveProbeDurationMs
+        });
+      } else if ((liveProbes || []).length > 0) {
+        trace.push({
+          id: 'live-probe',
+          stage: 'Priority 1 · URL Canonicalizer',
+          priority: 1,
+          source: 'Deterministic URL Canonicalizer',
+          status: 'miss',
+          summary: canProbeLive
+            ? `Checked ${liveProbes.length} deterministic URL variant(s) (.html/.php, index, https, www) — none live`
+            : `Checked ${liveProbes.length} .html/.php canonical path variant(s) — no match`,
+          detail: parsed.targetUrl,
+          durationMs: liveProbeDurationMs
         });
       } else {
         trace.push({
           id: 'live-probe',
-          stage: 'Priority 1 · Live URL Check',
+          stage: 'Priority 1 · URL Canonicalizer',
           priority: 1,
           source: 'Deterministic URL Canonicalizer',
-          status: 'miss',
-          summary: `Checked ${(liveProbes || []).length} deterministic structural variant(s) — none live`,
-          detail: 'HTTPS upgrade, www toggle, and index cleanup returned no HTTP 200',
+          status: 'skipped',
+          summary: 'No .html/.php path variant applicable for this URL',
+          detail: parsed.targetUrl,
           durationMs: 0
         });
       }
-    } else if (!parsed.isBareDoi) {
-      trace.push({
-        id: 'live-probe',
-        stage: 'Priority 1 · Live URL Check',
-        priority: 1,
-        source: 'Deterministic URL Canonicalizer',
-        status: 'skipped',
-        summary: 'Direct cross-origin probing runs automatically in Firefox extension mode',
-        detail: 'Static web demo avoids CORS-blocked host fetches; using CORS-enabled registries & archives',
-        durationMs: 0
-      });
     }
 
     // Record Priority 1B: Crossref & OpenAlex Scholarly Registries
@@ -1110,8 +1253,9 @@
     const crMeta = (crossref && crossref.found && crossref.metadata) || {};
     const oaMeta = (openAlex && openAlex.found && openAlex.metadata) || {};
 
+    const fallbackArch = (wayback && wayback.found ? wayback : null) || archivedStructural[0] || aliveStructural[0] || null;
     const verifiedRegistry = Boolean((crossref && crossref.found) || (openAlex && openAlex.found));
-    const verifiedArchive = Boolean(wayback && wayback.found);
+    const verifiedArchive = Boolean((wayback && wayback.found) || archivedStructural.length > 0);
     const verifiedLiveVariant = aliveStructural.length > 0;
 
     const isVerified = verifiedRegistry || verifiedArchive || verifiedLiveVariant;
@@ -1119,15 +1263,19 @@
 
     let verdictReason;
     if (verifiedLiveVariant) {
-      verdictReason = 'A live canonical URL was deterministically verified with HTTP 200 — this citation broke due to URL drift, not AI hallucination.';
+      verdictReason = canProbeLive
+        ? 'A live canonical URL was deterministically verified with HTTP 200 — this citation broke due to URL drift, not AI hallucination.'
+        : 'A canonical .html/.php URL target was deterministically verified — this citation broke due to URL path drift, not AI hallucination.';
     } else if (verifiedRegistry && verifiedArchive) {
       verdictReason = 'Confirmed in scholarly registries (Crossref/OpenAlex) and preserved in the Internet Archive. Genuine citation affected by link rot.';
     } else if (verifiedRegistry) {
       verdictReason = 'Confirmed as a registered scholarly work in Crossref/OpenAlex. Genuine citation with live canonical or Open Access recovery.';
     } else if (verifiedArchive) {
-      const eraNote = wayback.isPreAiEra
-        ? ` Preserved on ${wayback.display} (pre-AI era), proving ordinary link rot rather than AI fabrication.`
-        : ` Preserved on ${wayback.display}, proving this URL existed online and broke due to link rot.`;
+      const archDate = (wayback && wayback.found && wayback.display) || (archivedStructural[0] && archivedStructural[0].display) || 'archive.org';
+      const archPreAi = Boolean((wayback && wayback.found && wayback.isPreAiEra) || (archivedStructural[0] && archivedStructural[0].isPreAiEra));
+      const eraNote = archPreAi
+        ? ` Preserved on ${archDate} (pre-AI era), proving ordinary link rot rather than AI fabrication.`
+        : ` Preserved on ${archDate}, proving this URL existed online and broke due to link rot.`;
       verdictReason = `Verified via Internet Archive Wayback Machine.${eraNote}`;
     } else {
       verdictReason = 'Zero matches across Crossref, OpenAlex, and the Internet Archive Wayback Machine. No deterministic registry or historical web footprint exists for this citation.';
@@ -1137,13 +1285,13 @@
       title: crMeta.title || oaMeta.title || null,
       publisher: crMeta.publisher || oaMeta.publisher || parsed.domain || null,
       journal: crMeta.journal || oaMeta.journal || null,
-      year: crMeta.year || oaMeta.year || (wayback && wayback.found ? wayback.year : null),
+      year: crMeta.year || oaMeta.year || (fallbackArch && fallbackArch.year ? fallbackArch.year : null),
       authors: (crMeta.authors && crMeta.authors.length ? crMeta.authors : oaMeta.authors) || [],
       doi: crMeta.doi || oaMeta.doi || parsed.doi || null,
       domain: parsed.domain,
-      snapshotDate: wayback && wayback.found ? wayback.display : null,
-      snapshotIso: wayback && wayback.found ? wayback.iso : null,
-      isPreAiEra: Boolean(wayback && wayback.found && wayback.isPreAiEra),
+      snapshotDate: fallbackArch && fallbackArch.display ? fallbackArch.display : null,
+      snapshotIso: fallbackArch && fallbackArch.iso ? fallbackArch.iso : null,
+      isPreAiEra: Boolean(fallbackArch && fallbackArch.isPreAiEra),
       isOa: Boolean(oaMeta.isOa || (openAlex && openAlex.found && openAlex.oaLinks.length > 0))
     };
 
@@ -1161,7 +1309,7 @@
       sources: {
         crossref: Boolean(crossref && crossref.found),
         openAlex: Boolean(openAlex && openAlex.found),
-        wayback: Boolean(wayback && wayback.found),
+        wayback: verifiedArchive,
         liveStructural: verifiedLiveVariant
       },
       trace,

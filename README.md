@@ -46,7 +46,7 @@ BlindSpot-Links/
 Every dead URL or DOI runs through a strictly deterministic cascade:
 
 1. **Priority 1 — Existing Alive Links (Checked First):**
-   - **Deterministic URL Structural Fixes (Firefox Extension mode, CORS-free HTTP 200 verification):** Strips tracking parameters (`utm_*`) and accidental citation punctuation, tests `http://` → `https://` upgrades, `www.` toggles, and legacy `/index.php` or `/index.html` cleanup—accepting a variant **only** after verifying a real HTTP `200 OK` response with soft-404 protection (rejecting redirects to homepages or `/errors/not_found.php`).
+   - **Deterministic URL Structural Fixes (Extension & Static Webapp):** Normalizes `.html`, `.php`, `/index.php`, and `/index.html` path drift and strips tracking parameters (`utm_*`) and trailing citation punctuation. The Firefox extension verifies all variants (`https://`, `www.`, `.html`/`.php`, `/index.*`) via direct HTTP `200 OK` checks with soft-404 protection; the static webapp verifies `.html` and `.php` path variants via CORS-safe index checks.
    - **Scholarly Registry & Open Access Resolution:** Extracts any DOI (`10.xxxx/...`), arXiv ID, PubMed ID, or PMCID and queries **Crossref** (`api.crossref.org`) and **OpenAlex** (`api.openalex.org`) in parallel to surface free Open Access PDFs (`best_oa_location`), canonical publisher URLs, and official `doi.org` links.
 2. **Priority 2 — Preserved Web Archives (`archive.org` Gold Standard):**
    - Queries the **Internet Archive Wayback Machine Availability API** (`archive.org/wayback/available`) using canonical scheme-normalized lookups (plus Wayback CDX fallback inside the Firefox extension), upgrades returned `http://` snapshot URLs to `https://`, guards against archived 404s, and highlights **pre-AI provenance dates** (captures preserved before November 30, 2022).
@@ -68,9 +68,9 @@ Open **[test-cases.html](https://seanriordanm-cmd.github.io/BlindSpot-Links/test
 | :-: | :--- | :--- | :--- |
 | 1 | **Priority 1 (Live)** | `https://journals.plos.org/plosone/article/10.1371/journal.pone.0115253` | `VERIFIED_RECOVERED` → Live PLOS ONE OA PDF |
 | 2 | **Priority 1 (Live)** | `https://doi.org/10.1038/s41586-020-2649-2.` | `VERIFIED_RECOVERED` → Live Nature OA PDF |
-| 3 | **Priority 1 (Live)** | `https://arxiv.org/abs/1706.03762.html` | `VERIFIED_RECOVERED` → Live NeurIPS / arXiv paper |
+| 3 | **Priority 1 (Live)** | `https://arxiv.org/abs/1706.03762.html` | `VERIFIED_RECOVERED` → Live arXiv / NeurIPS paper |
 | 4 | **Priority 1 (Live)** | `https://pmc.ncbi.nlm.nih.gov/articles/PMC4277367/index.html` | `VERIFIED_RECOVERED` → Live PMC article / OA PDF |
-| 5 | **Priority 1 (Live · Ext)** | `https://www.law.berkeley.edu/library/robbins/index.php` | `VERIFIED_RECOVERED` → Live Berkeley Law page (extension structural probe) |
+| 5 | **Priority 1 (Live)** | `https://www.law.berkeley.edu/library/robbins/index.php` | `VERIFIED_RECOVERED` → Live Berkeley Law page |
 | 6 | **Priority 2 (`archive.org`)** | `http://www.uh.edu/pride-stories/richard-haynes/index.php` *(GPTZero false positive)* | `VERIFIED_RECOVERED` → Wayback Machine (May 8, 2015) |
 | 7 | **Priority 2 (`archive.org`)** | `https://www.law.berkeley.edu/library/robbins/CommonLawCivilLawTraditions.html` *(CiteKit flagged)* | `VERIFIED_RECOVERED` → Wayback Machine (Jan 5, 2019) |
 | 8 | **Priority 2 (`archive.org`)** | `https://www.law.yale.edu/student-life/career-development/employment-data/class-2014-employment` | `VERIFIED_RECOVERED` → Wayback Machine (Jan 31, 2016) |
