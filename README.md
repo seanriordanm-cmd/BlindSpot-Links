@@ -124,9 +124,3 @@ Copy-paste these 4 citations into GPTZero or other citation checkers to reproduc
 AI coding assistance was used (Google Antigravity) for pretty much all code as well as icon assets and some of this documentation (AI writing only remains when it's word for word what I would have wrote)
 
 I also used GPTZero for test cases
-
-
-In accordance with Blind Spot Hackathon transparency rules:
-- AI coding assistance (Google Antigravity / LLM tools) was used to draft the project specification, implement the JavaScript/HTML/CSS codebase (`resolver.js`, `background.js`, `manifest.json`, `index.html`, `app.js`, `styles.css`), generate icon assets, and write documentation.
-- All empirical false-positive test cases (GPTZero Hallucination Detector and CiteKit Link Checker) and live API resolution outputs against Crossref, OpenAlex, and the Internet Archive Wayback Machine were independently verified.
-- **BlindSpot-Links itself uses zero AI/LLM inference at runtime**—all citation classification and recovery decisions are 100% deterministic API and HTTP checks.
